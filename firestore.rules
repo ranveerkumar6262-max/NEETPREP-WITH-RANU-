@@ -1,0 +1,343 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidDateString(val) {
+      return val is string && val.size() == 10 && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidBoundedStringArray(arr, maxLen) {
+      return arr is list
+        && arr.size() <= maxLen
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 100));
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'email', 'targetYear', 'targetScore',
+          'dailyGoalHours', 'examDate', 'weakTopics', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'targetYear', 'targetScore',
+          'dailyGoalHours', 'examDate', 'weakTopics', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.targetYear in ['2027', '2028', '2029']
+        && data.targetScore is number && data.targetScore >= 360 && data.targetScore <= 720
+        && data.dailyGoalHours is number && data.dailyGoalHours >= 1 && data.dailyGoalHours <= 16
+        && isValidDateString(data.examDate)
+        && isValidBoundedStringArray(data.weakTopics, 10)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTestAttempt(data) {
+      return data.keys().hasAll([
+          'ownerId', 'testId', 'testTitle', 'subjectFilter',
+          'totalScore', 'maxScore', 'correctCount', 'incorrectCount',
+          'unattemptedCount', 'accuracyPercent', 'durationSeconds',
+          'biologyScore', 'physicsScore', 'chemistryScore', 'weakChapters', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'testId', 'testTitle', 'subjectFilter',
+          'totalScore', 'maxScore', 'correctCount', 'incorrectCount',
+          'unattemptedCount', 'accuracyPercent', 'durationSeconds',
+          'biologyScore', 'physicsScore', 'chemistryScore', 'weakChapters', 'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && isValidId(data.testId) && data.testId.size() <= 64
+        && data.testTitle is string && data.testTitle.size() >= 1 && data.testTitle.size() <= 120
+        && data.subjectFilter in ['All', 'Biology', 'Physics', 'Chemistry']
+        && data.totalScore is number && data.totalScore >= -180 && data.totalScore <= 720
+        && data.maxScore is number && data.maxScore >= 4 && data.maxScore <= 720
+        && data.correctCount is number && data.correctCount >= 0 && data.correctCount <= 180
+        && data.incorrectCount is number && data.incorrectCount >= 0 && data.incorrectCount <= 180
+        && data.unattemptedCount is number && data.unattemptedCount >= 0 && data.unattemptedCount <= 180
+        && data.accuracyPercent is number && data.accuracyPercent >= 0 && data.accuracyPercent <= 100
+        && data.durationSeconds is number && data.durationSeconds >= 0 && data.durationSeconds <= 14400
+        && data.biologyScore is number && data.biologyScore >= -90 && data.biologyScore <= 360
+        && data.physicsScore is number && data.physicsScore >= -45 && data.physicsScore <= 180
+        && data.chemistryScore is number && data.chemistryScore >= -45 && data.chemistryScore <= 180
+        && isValidBoundedStringArray(data.weakChapters, 10)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidStudyTask(data) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'subject', 'chapter', 'scheduledDate',
+          'durationMinutes', 'priority', 'completed', 'source', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'subject', 'chapter', 'scheduledDate',
+          'durationMinutes', 'priority', 'completed', 'source', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.subject in ['Biology', 'Physics', 'Chemistry', 'Revision', 'Mock Test']
+        && data.chapter is string && data.chapter.size() <= 100
+        && isValidDateString(data.scheduledDate)
+        && data.durationMinutes is number && data.durationMinutes >= 10 && data.durationMinutes <= 360
+        && data.priority in ['high', 'medium', 'low']
+        && data.completed is bool
+        && data.source in ['manual', 'ai']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudyProgress(data) {
+      return data.keys().hasAll([
+          'ownerId', 'itemId', 'itemType', 'subject', 'completed', 'bookmarked', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'itemId', 'itemType', 'subject', 'completed', 'bookmarked', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && isValidId(data.itemId) && data.itemId.size() <= 64
+        && data.itemType in ['note', 'lecture']
+        && data.subject in ['Biology', 'Physics', 'Chemistry']
+        && data.completed is bool
+        && data.bookmarked is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDoubt(data) {
+      return data.keys().hasAll([
+          'authorId', 'authorName', 'subject', 'chapter', 'title',
+          'body', 'status', 'upvoteCount', 'answerCount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'authorId', 'authorName', 'subject', 'chapter', 'title',
+          'body', 'status', 'upvoteCount', 'answerCount', 'createdAt', 'updatedAt'
+        ])
+        && data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60
+        && data.subject in ['Biology', 'Physics', 'Chemistry']
+        && data.chapter is string && data.chapter.size() >= 1 && data.chapter.size() <= 100
+        && data.title is string && data.title.size() >= 5 && data.title.size() <= 160
+        && data.body is string && data.body.size() >= 5 && data.body.size() <= 2000
+        && data.status in ['open', 'answered']
+        && data.upvoteCount is number && data.upvoteCount >= 0 && data.upvoteCount <= 10000
+        && data.answerCount is number && data.answerCount >= 0 && data.answerCount <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDoubtAnswer(data, doubtId) {
+      return data.keys().hasAll([
+          'doubtId', 'authorId', 'authorName', 'body', 'isAiGenerated', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'doubtId', 'authorId', 'authorName', 'body', 'isAiGenerated', 'createdAt'
+        ])
+        && data.doubtId is string && data.doubtId == doubtId
+        && data.authorId is string && data.authorId == request.auth.uid
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60
+        && data.body is string && data.body.size() >= 2 && data.body.size() <= 2500
+        && data.isAiGenerated is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidDoubtUpvote(data, userId) {
+      return data.keys().hasAll(['userId', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'createdAt'])
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // Private Student Profile (PII isolated to owner only)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'targetYear', 'targetScore', 'dailyGoalHours',
+          'examDate', 'weakTopics', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    // Immutable Mock Test Attempts (owner scoped)
+    match /testAttempts/{attemptId} {
+      allow get: if isSignedIn() && isValidId(attemptId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(attemptId)
+        && isValidTestAttempt(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidId(attemptId) && existing().ownerId == request.auth.uid;
+    }
+
+    // Personalized Study Planner Tasks (owner scoped)
+    match /studyTasks/{taskId} {
+      allow get: if isSignedIn() && isValidId(taskId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(taskId)
+        && isValidStudyTask(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(taskId)
+        && existing().ownerId == request.auth.uid
+        && isValidStudyTask(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().source == existing().source
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'subject', 'chapter', 'scheduledDate',
+            'durationMinutes', 'priority', 'updatedAt'
+          ])
+        );
+      allow delete: if isVerifiedUser() && isValidId(taskId) && existing().ownerId == request.auth.uid;
+    }
+
+    // Study Material & Lecture Progress (owner scoped)
+    match /studyProgress/{progressId} {
+      allow get: if isSignedIn() && isValidId(progressId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(progressId)
+        && isValidStudyProgress(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(progressId)
+        && existing().ownerId == request.auth.uid
+        && isValidStudyProgress(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().itemId == existing().itemId
+        && incoming().itemType == existing().itemType
+        && incoming().subject == existing().subject
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'bookmarked', 'updatedAt']);
+      allow delete: if isVerifiedUser() && isValidId(progressId) && existing().ownerId == request.auth.uid;
+    }
+
+    // Community Doubt-Solving Forum (non-PII public reads)
+    match /doubts/{doubtId} {
+      allow get: if isValidId(doubtId) && existing().subject in ['Biology', 'Physics', 'Chemistry'];
+      allow list: if resource.data.subject in ['Biology', 'Physics', 'Chemistry'];
+      allow create: if isVerifiedUser()
+        && isValidId(doubtId)
+        && isValidDoubt(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().status == 'open'
+        && incoming().upvoteCount == 0
+        && incoming().answerCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(doubtId)
+        && isValidDoubt(incoming())
+        && incoming().authorId == existing().authorId
+        && incoming().authorName == existing().authorName
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Author edits own question
+          (existing().authorId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'subject', 'chapter', 'status', 'updatedAt']))
+          // Action 2: Atomic answer creation increments answerCount by 1
+          || (incoming().answerCount == existing().answerCount + 1
+            && (incoming().status == existing().status || incoming().status == 'answered')
+            && incoming().diff(existing()).affectedKeys().hasOnly(['answerCount', 'status', 'updatedAt']))
+          // Action 3: Atomic upvote toggle (+1 or -1) tied to upvotes subcollection
+          || (incoming().diff(existing()).affectedKeys().hasOnly(['upvoteCount', 'updatedAt'])
+            && ((incoming().upvoteCount == existing().upvoteCount + 1
+                 && !exists(/databases/$(database)/documents/doubts/$(doubtId)/upvotes/$(request.auth.uid))
+                 && existsAfter(/databases/$(database)/documents/doubts/$(doubtId)/upvotes/$(request.auth.uid)))
+                || (incoming().upvoteCount == existing().upvoteCount - 1
+                 && exists(/databases/$(database)/documents/doubts/$(doubtId)/upvotes/$(request.auth.uid))
+                 && !existsAfter(/databases/$(database)/documents/doubts/$(doubtId)/upvotes/$(request.auth.uid)))))
+        );
+      allow delete: if isVerifiedUser() && isValidId(doubtId) && existing().authorId == request.auth.uid;
+
+      // Answers subcollection (Master Gate checks parent doubt exists and atomic answerCount update)
+      match /answers/{answerId} {
+        allow get: if isValidId(doubtId) && isValidId(answerId) && existing().doubtId == doubtId;
+        allow list: if resource.data.doubtId == doubtId;
+        allow create: if isVerifiedUser()
+          && isValidId(doubtId)
+          && isValidId(answerId)
+          && isValidDoubtAnswer(incoming(), doubtId)
+          && exists(/databases/$(database)/documents/doubts/$(doubtId))
+          && incoming().createdAt == request.time
+          && getAfter(/databases/$(database)/documents/doubts/$(doubtId)).data.answerCount
+             == get(/databases/$(database)/documents/doubts/$(doubtId)).data.answerCount + 1;
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      // Per-user upvote markers (strictly tied to atomic parent count update)
+      match /upvotes/{userId} {
+        allow get: if isSignedIn() && isValidId(doubtId) && isValidId(userId) && request.auth.uid == userId;
+        allow list: if false;
+        allow create: if isVerifiedUser()
+          && isValidId(doubtId)
+          && isValidId(userId)
+          && request.auth.uid == userId
+          && isValidDoubtUpvote(incoming(), userId)
+          && exists(/databases/$(database)/documents/doubts/$(doubtId))
+          && incoming().createdAt == request.time
+          && getAfter(/databases/$(database)/documents/doubts/$(doubtId)).data.upvoteCount
+             == get(/databases/$(database)/documents/doubts/$(doubtId)).data.upvoteCount + 1;
+        allow update: if false;
+        allow delete: if isVerifiedUser()
+          && isValidId(doubtId)
+          && isValidId(userId)
+          && request.auth.uid == userId
+          && exists(/databases/$(database)/documents/doubts/$(doubtId))
+          && getAfter(/databases/$(database)/documents/doubts/$(doubtId)).data.upvoteCount
+             == get(/databases/$(database)/documents/doubts/$(doubtId)).data.upvoteCount - 1;
+      }
+    }
+  }
+}

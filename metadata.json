@@ -1,0 +1,6 @@
+{
+  "name": "NEETPREP WITH RANU",
+  "description": "Comprehensive NEET UG medical entrance preparation platform with NCERT study materials, video lectures, full mock tests, performance analytics, personalized study planner, and an AI-assisted doubt-solving forum.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

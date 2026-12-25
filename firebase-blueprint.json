@@ -1,0 +1,288 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private student profile containing target exam preferences and personal email.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "targetYear": {
+          "type": "string",
+          "enum": ["2027", "2028", "2029"]
+        },
+        "targetScore": {
+          "type": "number"
+        },
+        "dailyGoalHours": {
+          "type": "number"
+        },
+        "examDate": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "weakTopics": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "targetYear", "targetScore", "dailyGoalHours", "examDate", "weakTopics", "createdAt", "updatedAt"]
+    },
+    "TestAttempt": {
+      "title": "TestAttempt",
+      "description": "Immutable record of a completed NEET mock test attempt for performance analytics.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "testId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "testTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "subjectFilter": {
+          "type": "string",
+          "enum": ["All", "Biology", "Physics", "Chemistry"]
+        },
+        "totalScore": { "type": "number" },
+        "maxScore": { "type": "number" },
+        "correctCount": { "type": "number" },
+        "incorrectCount": { "type": "number" },
+        "unattemptedCount": { "type": "number" },
+        "accuracyPercent": { "type": "number" },
+        "durationSeconds": { "type": "number" },
+        "biologyScore": { "type": "number" },
+        "physicsScore": { "type": "number" },
+        "chemistryScore": { "type": "number" },
+        "weakChapters": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId", "testId", "testTitle", "subjectFilter",
+        "totalScore", "maxScore", "correctCount", "incorrectCount",
+        "unattemptedCount", "accuracyPercent", "durationSeconds",
+        "biologyScore", "physicsScore", "chemistryScore", "weakChapters", "createdAt"
+      ]
+    },
+    "StudyTask": {
+      "title": "StudyTask",
+      "description": "Personalized study planner task created manually or generated via AI recommendations.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "subject": {
+          "type": "string",
+          "enum": ["Biology", "Physics", "Chemistry", "Revision", "Mock Test"]
+        },
+        "chapter": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "scheduledDate": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "durationMinutes": { "type": "number" },
+        "priority": {
+          "type": "string",
+          "enum": ["high", "medium", "low"]
+        },
+        "completed": { "type": "boolean" },
+        "source": {
+          "type": "string",
+          "enum": ["manual", "ai"]
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "subject", "chapter", "scheduledDate", "durationMinutes", "priority", "completed", "source", "createdAt", "updatedAt"]
+    },
+    "StudyProgress": {
+      "title": "StudyProgress",
+      "description": "Tracks completion and bookmark state for study notes and video lectures.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "itemId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "itemType": {
+          "type": "string",
+          "enum": ["note", "lecture"]
+        },
+        "subject": {
+          "type": "string",
+          "enum": ["Biology", "Physics", "Chemistry"]
+        },
+        "completed": { "type": "boolean" },
+        "bookmarked": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "itemId", "itemType", "subject", "completed", "bookmarked", "updatedAt"]
+    },
+    "Doubt": {
+      "title": "Doubt",
+      "description": "Public student doubt question with zero PII.",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "subject": {
+          "type": "string",
+          "enum": ["Biology", "Physics", "Chemistry"]
+        },
+        "chapter": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "title": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "body": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 2000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "answered"]
+        },
+        "upvoteCount": { "type": "number" },
+        "answerCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "authorName", "subject", "chapter", "title", "body", "status", "upvoteCount", "answerCount", "createdAt", "updatedAt"]
+    },
+    "DoubtAnswer": {
+      "title": "DoubtAnswer",
+      "description": "Peer or AI-assisted reply belonging to a specific doubt.",
+      "type": "object",
+      "properties": {
+        "doubtId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "body": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 2500
+        },
+        "isAiGenerated": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["doubtId", "authorId", "authorName", "body", "isAiGenerated", "createdAt"]
+    },
+    "DoubtUpvote": {
+      "title": "DoubtUpvote",
+      "description": "Tracks one upvote per authenticated user on a doubt.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private student profile and exam target preferences (owner-only)."
+    },
+    "/testAttempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/TestAttempt" },
+      "description": "Immutable mock test attempts scoped to ownerId."
+    },
+    "/studyTasks/{taskId}": {
+      "schema": { "$ref": "#/entities/StudyTask" },
+      "description": "Personalized study planner tasks scoped to ownerId."
+    },
+    "/studyProgress/{progressId}": {
+      "schema": { "$ref": "#/entities/StudyProgress" },
+      "description": "Completion and bookmark records for study materials and lectures."
+    },
+    "/doubts/{doubtId}": {
+      "schema": { "$ref": "#/entities/Doubt" },
+      "description": "Community doubt-solving forum threads (no PII)."
+    },
+    "/doubts/{doubtId}/answers/{answerId}": {
+      "schema": { "$ref": "#/entities/DoubtAnswer" },
+      "description": "Answers under a parent doubt thread."
+    },
+    "/doubts/{doubtId}/upvotes/{userId}": {
+      "schema": { "$ref": "#/entities/DoubtUpvote" },
+      "description": "Per-user upvote markers for doubts."
+    }
+  }
+}
